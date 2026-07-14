@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find a Doctor — MedConnect</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="topbar-slot"></div>
+
+<div class="container">
+    <h1>Find a doctor</h1>
+    <p style="color:#8A8F99; margin-top:-0.8rem;">Search by specialty and book a virtual consultation.</p>
+
+    <input type="text" id="search-input" placeholder="Search specialty — e.g. Dermatology, Cardiology..." style="max-width:420px; margin-bottom:1.5rem;">
+
+    <div class="vitals-divider"></div>
+
+    <div class="grid" id="doctor-list"></div>
+</div>
+
+<!-- Booking modal (simple inline card, not a real modal — kept lightweight) -->
+<div class="container" id="booking-section" style="display:none;">
+    <div class="card">
+        <h2>Book appointment with <span id="booking-doctor-name"></span></h2>
+        <form id="booking-form">
+            <label for="appt-date">Date</label>
+            <input type="date" id="appt-date" required>
+
+            <label for="appt-time">Time</label>
+            <input type="time" id="appt-time" required>
+
+            <label for="appt-reason">Reason for visit</label>
+            <textarea id="appt-reason" placeholder="Briefly describe your symptoms or reason for consultation"></textarea>
+
+            <button type="submit" class="btn">Confirm booking</button>
+            <button type="button" class="btn secondary" onclick="closeBooking()">Cancel</button>
+            <div class="error-msg" id="booking-error"></div>
+        </form>
+    </div>
+</div>
+
+<footer>MedConnect — academic project demo. Not for real medical use.</footer>
+
+<script src="js/api.js"></script>
+<script>
+    requireAuth();
+    document.getElementById("topbar-slot").innerHTML = renderTopbar();
+
+    let doctors = [];
+    let selectedDoctorId = null;
+
+    async function loadDoctors(specialty = "") {
+        const list = document.getElementById("doctor-list");
+        list.innerHTML = '<div class="empty-state">Loading doctors...</div>';
+        try {
+            const query = specialty ? `?specialty=${encodeURIComponent(specialty)}` : "";
+            doctors = await apiRequest("/doctors" + query);
+            renderDoctors();
+        } catch (err) {
+            list.innerHTML = `<div class="empty-state">${err.message}</div>`;
+        }
+    }
+
+    function renderDoctors() {
+        const list = document.getElementById("doctor-list");
+        if (doctors.length === 0) {
+            list.innerHTML = '<div class="empty-state">No doctors match that search yet.</div>';
+            return;
+        }
+        list.innerHTML = doctors.map(d => `
+            <div class="card doctor-card">
+                <h3>Dr. ${d.name}</h3>
+                <span class="specialty-tag">${d.specialty || "General Medicine"}</span>
+                <p style="margin:0.2rem 0; font-size:0.9rem;">${d.qualification || ""} · ${d.experienceYears || 0} yrs experience</p>
+                <p class="fee">₹${d.consultationFee || 0} / consultation</p>
+                <button class="btn small" onclick="openBooking(${d.id}, '${d.name.replace(/'/g, "\\'")}')">Book appointment</button>
+            </div>
+        `).join("");
+    }
+
+    function openBooking(id, name) {
+        selectedDoctorId = id;
+        document.getElementById("booking-doctor-name").textContent = "Dr. " + name;
+        document.getElementById("booking-section").style.display = "block";
+        document.getElementById("booking-section").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function closeBooking() {
+        document.getElementById("booking-section").style.display = "none";
+        document.getElementById("booking-form").reset();
+    }
+
+    document.getElementById("booking-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errorBox = document.getElementById("booking-error");
+        errorBox.style.display = "none";
+        try {
+            await apiRequest("/appointments", "POST", {
+                doctorId: selectedDoctorId,
+                appointmentDate: document.getElementById("appt-date").value,
+                appointmentTime: document.getElementById("appt-time").value,
+                reason: document.getElementById("appt-reason").value
+            });
+            window.location.href = "dashboard.html";
+        } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.style.display = "block";
+        }
+    });
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+        loadDoctors(e.target.value);
+    });
+
+    loadDoctors();
+</script>
+</body>
+</html>

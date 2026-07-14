@@ -1,0 +1,264 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root {
+    --ink: #17233F;
+    --teal: #2F9C95;
+    --coral: #E8734A;
+    --paper: #F7F8F6;
+    --slate: #3A3F4B;
+    --line: #DDE2E0;
+    --white: #FFFFFF;
+    --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--slate);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.5;
+}
+
+h1, h2, h3 {
+    font-family: 'Source Serif 4', serif;
+    color: var(--ink);
+    margin: 0 0 0.4em 0;
+}
+
+h1 { font-size: 2.1rem; font-weight: 700; }
+h2 { font-size: 1.4rem; font-weight: 600; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+
+.mono { font-family: 'IBM Plex Mono', monospace; }
+
+a { color: var(--teal); }
+
+/* ---- Signature element: the vitals-line divider ---- */
+.vitals-divider {
+    width: 100%;
+    height: 28px;
+    margin: 1.5rem 0;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 28'%3E%3Cpolyline points='0,14 180,14 210,4 230,24 250,14 300,14 320,2 345,26 365,14 600,14' fill='none' stroke='%232F9C95' stroke-width='2'/%3E%3C/svg%3E");
+    background-size: 600px 28px;
+    opacity: 0.9;
+}
+
+/* ---- Top navigation ---- */
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 2rem;
+    background: var(--ink);
+    color: var(--white);
+}
+
+.topbar .brand {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.topbar .brand span { color: var(--teal); }
+
+.topbar nav a {
+    color: var(--white);
+    text-decoration: none;
+    margin-left: 1.5rem;
+    font-size: 0.92rem;
+    opacity: 0.85;
+}
+
+.topbar nav a:hover { opacity: 1; }
+
+.topbar .user-chip {
+    background: rgba(255,255,255,0.1);
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    margin-left: 1rem;
+}
+
+/* ---- Layout ---- */
+.container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.auth-shell {
+    max-width: 420px;
+    margin: 4rem auto;
+    padding: 2.5rem;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+/* ---- Forms ---- */
+label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink);
+    margin: 0.9rem 0 0.3rem;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    background: var(--white);
+    color: var(--slate);
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--teal);
+    outline-offset: 1px;
+    border-color: var(--teal);
+}
+
+textarea { resize: vertical; min-height: 80px; }
+
+.role-toggle {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+}
+
+.role-toggle button {
+    flex: 1;
+    padding: 0.5rem;
+    border: 1px solid var(--line);
+    background: var(--white);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--slate);
+}
+
+.role-toggle button.active {
+    background: var(--ink);
+    color: var(--white);
+    border-color: var(--ink);
+}
+
+/* ---- Buttons ---- */
+.btn {
+    display: inline-block;
+    padding: 0.65rem 1.3rem;
+    background: var(--teal);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 1.2rem;
+}
+
+.btn:hover { filter: brightness(0.95); }
+.btn.secondary { background: var(--ink); }
+.btn.danger { background: var(--coral); }
+.btn.full { width: 100%; }
+.btn.small { padding: 0.4rem 0.8rem; font-size: 0.82rem; margin-top: 0; }
+
+/* ---- Doctor / appointment cards ---- */
+.doctor-card h3 { margin-bottom: 0.1rem; }
+.specialty-tag {
+    display: inline-block;
+    background: rgba(47,156,149,0.12);
+    color: var(--teal);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    margin: 0.3rem 0 0.6rem;
+}
+
+.fee { font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem; color: var(--ink); }
+
+.status-pill {
+    display: inline-block;
+    padding: 0.15rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.status-PENDING { background: #FFF1DE; color: #B4690E; }
+.status-CONFIRMED { background: #E4F3F1; color: #1F7A73; }
+.status-COMPLETED { background: #E9EEF9; color: #2A4A9E; }
+.status-CANCELLED { background: #FBE7E2; color: #B3401D; }
+
+/* ---- Misc ---- */
+.error-msg {
+    color: #B3401D;
+    background: #FBE7E2;
+    padding: 0.6rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    margin-top: 0.8rem;
+    display: none;
+}
+
+.empty-state {
+    text-align: center;
+    color: #8A8F99;
+    padding: 2rem 1rem;
+    font-size: 0.92rem;
+}
+
+.tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+    background: none;
+    border: none;
+    padding: 0.6rem 1rem;
+    font-size: 0.92rem;
+    cursor: pointer;
+    color: var(--slate);
+    border-bottom: 2px solid transparent;
+}
+
+.tabs button.active {
+    color: var(--teal);
+    border-bottom-color: var(--teal);
+    font-weight: 600;
+}
+
+footer {
+    text-align: center;
+    padding: 1.5rem;
+    color: #8A8F99;
+    font-size: 0.8rem;
+}

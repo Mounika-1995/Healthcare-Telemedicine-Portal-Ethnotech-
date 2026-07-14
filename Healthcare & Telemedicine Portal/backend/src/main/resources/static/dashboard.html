@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Dashboard — MedConnect</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="topbar-slot"></div>
+
+<div class="container">
+    <h1>Welcome back</h1>
+    <p style="color:#8A8F99; margin-top:-0.8rem;">Your appointments and prescriptions in one place.</p>
+    <a href="doctors.html" class="btn">Book a new consultation</a>
+
+    <div class="vitals-divider"></div>
+
+    <div class="tabs">
+        <button id="tab-appts" class="active" onclick="showTab('appts')">Appointments</button>
+        <button id="tab-rx" onclick="showTab('rx')">Prescriptions</button>
+    </div>
+
+    <div id="appts-panel"></div>
+    <div id="rx-panel" style="display:none;"></div>
+</div>
+
+<footer>MedConnect — academic project demo. Not for real medical use.</footer>
+
+<script src="js/api.js"></script>
+<script>
+    requireAuth();
+    document.getElementById("topbar-slot").innerHTML = renderTopbar();
+
+    function showTab(tab) {
+        document.getElementById("tab-appts").classList.toggle("active", tab === "appts");
+        document.getElementById("tab-rx").classList.toggle("active", tab === "rx");
+        document.getElementById("appts-panel").style.display = tab === "appts" ? "block" : "none";
+        document.getElementById("rx-panel").style.display = tab === "rx" ? "block" : "none";
+    }
+
+    async function loadAppointments() {
+        const panel = document.getElementById("appts-panel");
+        panel.innerHTML = '<div class="empty-state">Loading appointments...</div>';
+        try {
+            const list = await apiRequest("/appointments/my");
+            if (list.length === 0) {
+                panel.innerHTML = '<div class="empty-state">No appointments yet — book your first consultation above.</div>';
+                return;
+            }
+            panel.innerHTML = list.map(a => `
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:start;">
+                        <div>
+                            <h3>Dr. ${a.doctorName}</h3>
+                            <p class="mono" style="margin:0.2rem 0;">${a.date} at ${a.time}</p>
+                            ${a.reason ? `<p style="font-size:0.9rem;">${a.reason}</p>` : ""}
+                        </div>
+                        <span class="status-pill status-${a.status}">${a.status}</span>
+                    </div>
+                </div>
+            `).join("");
+        } catch (err) {
+            panel.innerHTML = `<div class="empty-state">${err.message}</div>`;
+        }
+    }
+
+    async function loadPrescriptions() {
+        const panel = document.getElementById("rx-panel");
+        panel.innerHTML = '<div class="empty-state">Loading prescriptions...</div>';
+        try {
+            const list = await apiRequest("/prescriptions/my");
+            if (list.length === 0) {
+                panel.innerHTML = '<div class="empty-state">No prescriptions yet.</div>';
+                return;
+            }
+            panel.innerHTML = list.map(p => `
+                <div class="card">
+                    <h3>From Dr. ${p.doctorName}</h3>
+                    <p class="mono" style="font-size:0.82rem; color:#8A8F99;">${new Date(p.issuedAt).toLocaleString()}</p>
+                    ${p.diagnosis ? `<p><strong>Diagnosis:</strong> ${p.diagnosis}</p>` : ""}
+                    <p><strong>Medicines:</strong> ${p.medicines}</p>
+                    ${p.instructions ? `<p><strong>Instructions:</strong> ${p.instructions}</p>` : ""}
+                </div>
+            `).join("");
+        } catch (err) {
+            panel.innerHTML = `<div class="empty-state">${err.message}</div>`;
+        }
+    }
+
+    loadAppointments();
+    loadPrescriptions();
+</script>
+</body>
+</html>

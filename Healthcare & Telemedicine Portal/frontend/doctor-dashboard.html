@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doctor Dashboard — MedConnect</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="topbar-slot"></div>
+
+<div class="container">
+    <h1>Your patients today</h1>
+    <p style="color:#8A8F99; margin-top:-0.8rem;">Manage appointments and issue digital prescriptions.</p>
+
+    <div class="vitals-divider"></div>
+
+    <div class="tabs">
+        <button id="tab-appts" class="active" onclick="showTab('appts')">Appointments</button>
+        <button id="tab-rx" onclick="showTab('rx')">Prescriptions issued</button>
+    </div>
+
+    <div id="appts-panel"></div>
+    <div id="rx-panel" style="display:none;"></div>
+</div>
+
+<!-- Prescription form (shown inline when "Write prescription" is clicked) -->
+<div class="container" id="rx-section" style="display:none;">
+    <div class="card">
+        <h2>Write prescription</h2>
+        <form id="rx-form">
+            <label for="rx-diagnosis">Diagnosis</label>
+            <input type="text" id="rx-diagnosis" placeholder="e.g. Seasonal allergic rhinitis">
+
+            <label for="rx-medicines">Medicines</label>
+            <textarea id="rx-medicines" required placeholder="e.g. Cetirizine 10mg - once daily at night, 7 days"></textarea>
+
+            <label for="rx-instructions">Instructions</label>
+            <textarea id="rx-instructions" placeholder="e.g. Avoid dust exposure, drink plenty of fluids"></textarea>
+
+            <button type="submit" class="btn">Issue prescription</button>
+            <button type="button" class="btn secondary" onclick="closeRxForm()">Cancel</button>
+            <div class="error-msg" id="rx-error"></div>
+        </form>
+    </div>
+</div>
+
+<footer>MedConnect — academic project demo. Not for real medical use.</footer>
+
+<script src="js/api.js"></script>
+<script>
+    requireAuth();
+    document.getElementById("topbar-slot").innerHTML = renderTopbar();
+
+    let selectedAppointmentId = null;
+
+    function showTab(tab) {
+        document.getElementById("tab-appts").classList.toggle("active", tab === "appts");
+        document.getElementById("tab-rx").classList.toggle("active", tab === "rx");
+        document.getElementById("appts-panel").style.display = tab === "appts" ? "block" : "none";
+        document.getElementById("rx-panel").style.display = tab === "rx" ? "block" : "none";
+    }
+
+    async function loadAppointments() {
+        const panel = document.getElementById("appts-panel");
+        panel.innerHTML = '<div class="empty-state">Loading appointments...</div>';
+        try {
+            const list = await apiRequest("/appointments/my");
+            if (list.length === 0) {
+                panel.innerHTML = '<div class="empty-state">No appointments booked yet.</div>';
+                return;
+            }
+            panel.innerHTML = list.map(a => `
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:start;">
+                        <div>
+                            <h3>${a.patientName}</h3>
+                            <p class="mono" style="margin:0.2rem 0;">${a.date} at ${a.time}</p>
+                            ${a.reason ? `<p style="font-size:0.9rem;">${a.reason}</p>` : ""}
+                        </div>
+                        <span class="status-pill status-${a.status}">${a.status}</span>
+                    </div>
+                    <div style="margin-top:0.8rem; display:flex; gap:0.5rem;">
+                        ${a.status === "PENDING" ? `<button class="btn small" onclick="setStatus(${a.id}, 'CONFIRMED')">Confirm</button>` : ""}
+                        ${a.status !== "COMPLETED" && a.status !== "CANCELLED" ? `<button class="btn small" onclick="openRxForm(${a.id})">Write prescription</button>` : ""}
+                        ${a.status !== "CANCELLED" && a.status !== "COMPLETED" ? `<button class="btn small danger" onclick="setStatus(${a.id}, 'CANCELLED')">Cancel</button>` : ""}
+                    </div>
+                </div>
+            `).join("");
+        } catch (err) {
+            panel.innerHTML = `<div class="empty-state">${err.message}</div>`;
+        }
+    }
+
+    async function loadPrescriptions() {
+        const panel = document.getElementById("rx-panel");
+        panel.innerHTML = '<div class="empty-state">Loading prescriptions...</div>';
+        try {
+            const list = await apiRequest("/prescriptions/my");
+            if (list.length === 0) {
+                panel.innerHTML = '<div class="empty-state">You have not issued any prescriptions yet.</div>';
+                return;
+            }
+            panel.innerHTML = list.map(p => `
+                <div class="card">
+                    <h3>For ${p.patientName}</h3>
+                    <p class="mono" style="font-size:0.82rem; color:#8A8F99;">${new Date(p.issuedAt).toLocaleString()}</p>
+                    ${p.diagnosis ? `<p><strong>Diagnosis:</strong> ${p.diagnosis}</p>` : ""}
+                    <p><strong>Medicines:</strong> ${p.medicines}</p>
+                    ${p.instructions ? `<p><strong>Instructions:</strong> ${p.instructions}</p>` : ""}
+                </div>
+            `).join("");
+        } catch (err) {
+            panel.innerHTML = `<div class="empty-state">${err.message}</div>`;
+        }
+    }
+
+    async function setStatus(id, status) {
+        try {
+            await apiRequest(`/appointments/${id}/status`, "PUT", { status });
+            loadAppointments();
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    function openRxForm(appointmentId) {
+        selectedAppointmentId = appointmentId;
+        document.getElementById("rx-section").style.display = "block";
+        document.getElementById("rx-section").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function closeRxForm() {
+        document.getElementById("rx-section").style.display = "none";
+        document.getElementById("rx-form").reset();
+    }
+
+    document.getElementById("rx-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errorBox = document.getElementById("rx-error");
+        errorBox.style.display = "none";
+        try {
+            await apiRequest("/prescriptions", "POST", {
+                appointmentId: selectedAppointmentId,
+                diagnosis: document.getElementById("rx-diagnosis").value,
+                medicines: document.getElementById("rx-medicines").value,
+                instructions: document.getElementById("rx-instructions").value
+            });
+            closeRxForm();
+            loadAppointments();
+            loadPrescriptions();
+        } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.style.display = "block";
+        }
+    });
+
+    loadAppointments();
+    loadPrescriptions();
+</script>
+</body>
+</html>
